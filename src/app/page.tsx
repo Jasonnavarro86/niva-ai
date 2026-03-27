@@ -1,12 +1,19 @@
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
 import { SparklesIcon } from "lucide-react";
 import Link from "next/link";
 
+const clerkConfigured = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+
+async function getAuthState() {
+  if (!clerkConfigured) return { userId: null };
+  const { auth } = await import("@clerk/nextjs/server");
+  return auth();
+}
+
 export default async function Home() {
-  const { userId } = await auth();
+  const { userId } = await getAuthState();
 
   if (userId) {
+    const { redirect } = await import("next/navigation");
     redirect("/chat");
   }
 
@@ -22,18 +29,29 @@ export default async function Home() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Link
-            href="/sign-in"
-            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Sign In
-          </Link>
-          <Link
-            href="/sign-up"
-            className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-6 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
-          >
-            Sign Up
-          </Link>
+          {clerkConfigured ? (
+            <>
+              <Link
+                href="/sign-in"
+                className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/sign-up"
+                className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-6 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                Sign Up
+              </Link>
+            </>
+          ) : (
+            <Link
+              href="/chat"
+              className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Try the Assistant
+            </Link>
+          )}
         </div>
       </div>
     </div>

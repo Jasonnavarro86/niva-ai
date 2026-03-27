@@ -1,12 +1,16 @@
-import { auth } from "@clerk/nextjs/server";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 
 export const maxDuration = 30;
 
+const clerkConfigured = !!process.env.CLERK_SECRET_KEY;
+
 export async function POST(req: Request) {
-  const { userId } = await auth();
-  if (!userId) {
-    return new Response("Unauthorized", { status: 401 });
+  if (clerkConfigured) {
+    const { auth } = await import("@clerk/nextjs/server");
+    const { userId } = await auth();
+    if (!userId) {
+      return new Response("Unauthorized", { status: 401 });
+    }
   }
 
   const { messages }: { messages: UIMessage[] } = await req.json();

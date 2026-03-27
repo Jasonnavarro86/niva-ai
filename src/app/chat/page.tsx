@@ -11,39 +11,26 @@ import {
 } from "@/components/ai-elements/message";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { UserButton } from "@clerk/nextjs";
 import { useChat } from "@ai-sdk/react";
-import { useMutation } from "convex/react";
-import { api } from "@/../convex/_generated/api";
 import { DefaultChatTransport } from "ai";
 import { ArrowUpIcon, SparklesIcon } from "lucide-react";
-import { type FormEvent, useRef, useState } from "react";
-import type { Id } from "@/../convex/_generated/dataModel";
+import { type FormEvent, useState } from "react";
 
 const transport = new DefaultChatTransport({ api: "/api/chat" });
 
-export default function ChatPage() {
-  const createConversation = useMutation(api.conversations.create);
-  const sendConvexMessage = useMutation(api.messages.send);
-  const conversationId = useRef<Id<"conversations"> | null>(null);
+function UserButtonWrapper() {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { UserButton } = require("@clerk/nextjs");
+    if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) return null;
+    return <UserButton />;
+  } catch {
+    return null;
+  }
+}
 
-  const { messages, sendMessage, status } = useChat({
-    transport,
-    onFinish: async ({ message }) => {
-      if (!conversationId.current) return;
-      const text = message.parts
-        .filter((p): p is { type: "text"; text: string } => p.type === "text")
-        .map((p) => p.text)
-        .join("");
-      if (text) {
-        await sendConvexMessage({
-          conversationId: conversationId.current,
-          role: "assistant",
-          content: text,
-        });
-      }
-    },
-  });
+export default function ChatPage() {
+  const { messages, sendMessage, status } = useChat({ transport });
 
   const [input, setInput] = useState("");
   const isLoading = status === "streaming" || status === "submitted";
@@ -54,22 +41,6 @@ export default function ChatPage() {
 
     const text = input;
     setInput("");
-
-    // Create conversation on first message
-    if (!conversationId.current) {
-      const id = await createConversation({
-        userId: "pending",
-        title: text.slice(0, 100),
-      });
-      conversationId.current = id;
-    }
-
-    // Persist user message
-    await sendConvexMessage({
-      conversationId: conversationId.current,
-      role: "user",
-      content: text,
-    });
 
     sendMessage({ text });
   }
@@ -88,7 +59,7 @@ export default function ChatPage() {
               </p>
             </div>
           </div>
-          <UserButton />
+          <UserButtonWrapper />
         </div>
       </header>
 
