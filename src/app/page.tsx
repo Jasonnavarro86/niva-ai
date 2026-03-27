@@ -1,131 +1,40 @@
-"use client";
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
+import { SparklesIcon } from "lucide-react";
+import Link from "next/link";
 
-import {
-  Conversation,
-  ConversationContent,
-} from "@/components/ai-elements/conversation";
-import {
-  Message,
-  MessageContent,
-  MessageResponse,
-} from "@/components/ai-elements/message";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
-import { ArrowUpIcon, SparklesIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+export default async function Home() {
+  const { userId } = await auth();
 
-const transport = new DefaultChatTransport({ api: "/api/chat" });
-
-export default function Home() {
-  const { messages, sendMessage, status } = useChat({ transport });
-  const [input, setInput] = useState("");
-
-  const isLoading = status === "streaming" || status === "submitted";
-
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
-    sendMessage({ text: input });
-    setInput("");
+  if (userId) {
+    redirect("/chat");
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      {/* Header */}
-      <header className="border-b border-border px-6 py-4">
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <SparklesIcon className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight">NIVA</h1>
-            <p className="text-xs text-muted-foreground">
-              Smart AI solutions for business
-            </p>
-          </div>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6">
+      <div className="flex max-w-md flex-col items-center gap-6 text-center">
+        <SparklesIcon className="h-12 w-12 text-primary" />
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">NIVA</h1>
+          <p className="mt-2 text-muted-foreground">
+            Smart AI solutions for business. Get strategic insights, market
+            analysis, and operational advice powered by AI.
+          </p>
         </div>
-      </header>
-
-      {/* Chat area */}
-      <Conversation className="mx-auto w-full max-w-3xl flex-1">
-        <ConversationContent className="gap-6 px-6 py-8">
-          {messages.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 py-24 text-center">
-              <SparklesIcon className="h-10 w-10 text-muted-foreground/50" />
-              <div>
-                <h2 className="text-xl font-semibold">
-                  Ask NIVA anything about business
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Strategy, market analysis, operations, decision-making
-                </p>
-              </div>
-            </div>
-          ) : (
-            messages.map((message) => (
-              <Message key={message.id} from={message.role}>
-                <MessageContent>
-                  {message.parts.map((part, i) => {
-                    if (part.type === "text") {
-                      return message.role === "assistant" ? (
-                        <MessageResponse
-                          key={i}
-                          isAnimating={
-                            isLoading &&
-                            i === message.parts.length - 1 &&
-                            message.id ===
-                              messages[messages.length - 1]?.id
-                          }
-                        >
-                          {part.text}
-                        </MessageResponse>
-                      ) : (
-                        <p key={i}>{part.text}</p>
-                      );
-                    }
-                    return null;
-                  })}
-                </MessageContent>
-              </Message>
-            ))
-          )}
-        </ConversationContent>
-      </Conversation>
-
-      {/* Input */}
-      <div className="border-t border-border bg-background px-6 py-4">
-        <form
-          className="mx-auto flex max-w-3xl items-end gap-2"
-          onSubmit={handleSubmit}
-        >
-          <Textarea
-            className="min-h-[44px] resize-none"
-            disabled={isLoading}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleSubmit(e);
-              }
-            }}
-            placeholder="Ask a business question..."
-            rows={1}
-            value={input}
-          />
-          <Button
-            className="shrink-0"
-            disabled={!input.trim() || isLoading}
-            size="icon"
-            type="submit"
+        <div className="flex gap-3">
+          <Link
+            href="/sign-in"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            <ArrowUpIcon className="h-4 w-4" />
-            <span className="sr-only">Send</span>
-          </Button>
-        </form>
-        <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-muted-foreground">
-          NIVA may produce inaccurate information. Verify important business
-          decisions independently.
-        </p>
+            Sign In
+          </Link>
+          <Link
+            href="/sign-up"
+            className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-6 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
+          >
+            Sign Up
+          </Link>
+        </div>
       </div>
     </div>
   );
